@@ -178,9 +178,33 @@ export function startSealersService ({
     const { getWebSocketProxyClient } = await import('@dotrino/proxy-client')
     const { signWithDevice, pubkeyId } = await import('@dotrino/identity/capabilities')
     const url = proxyUrl || link?.proxy || 'wss://proxy.dotrino.com'
+    // QUIÉN PUEDE HACERLE NEGOCIAR UN CANAL DIRECTO AL TESTIGO: solo quien le pidió algo hace
+    // poco. Negociar arranca DTLS/ICE/SCTP, código que parsea red no confiable, en el proceso
+    // que tiene la llave del aparato y el token de GitHub; eso no lo dispara cualquiera que
+    // conozca el token. El testigo solo contesta, así que no le hace falta nadie más.
+    /** @type {Map<string, number>} */
+    const askedBy = new Map()
+    const DIRECT_WINDOW_MS = 10 * 60 * 1000
+    /** @param {string} token */
+    const recentlyAsked = (token) => {
+      const at = askedBy.get(token)
+      return at !== undefined && Date.now() - at < DIRECT_WINDOW_MS
+    }
+    // LA ESCALERA DE TRANSPORTE COMPLETA (CLAUDE.md, regla dura 2026-12-08): WebRTC encendido
+    // (en Node lo pone `@dotrino/webrtc`), Bluetooth y red local. Donde no hay con qué (BlueZ
+    // solo en Linux), el pilar sigue sin ellos.
     const client = getWebSocketProxyClient({
-      url, enableWebRTC: false, autoReconnect: true, maxReconnectAttempts: 100000, reconnectDelay: 4000
+      url, autoReconnect: true, maxReconnectAttempts: 100000, reconnectDelay: 4000,
+      acceptDirectFrom: recentlyAsked,
+      bluetooth: true, lan: true
     })
+    // EL TURN Y EL BUZÓN DEL PERFIL, del cajón `transport` de la bóveda, abierto con la llave de
+    // cifrado del enlace (como remote-agent). Sin enlace enrolado no hay perfil del que sacarlo.
+    if (link?.cert && link?.iss) {
+      const { identityFromLink } = await import('@dotrino/remote-agent/link')
+      const transport = identityFromLink(link, { dir }).transport
+      if (transport) client.setTransport(transport)
+    }
     await client.connect()
 
     // IDENTIFICARSE bajo la llave del aparato: así el testigo tiene SIEMPRE la misma
@@ -197,6 +221,8 @@ export function startSealersService ({
 
     client.on('message', (from, payload) => {
       if (payload?.op !== OP && payload?.op !== WHOIS) return
+      askedBy.set(from, Date.now())
+      if (askedBy.size > 1000) for (const [t, at] of askedBy) if (Date.now() - at >= DIRECT_WINDOW_MS) askedBy.delete(t)
       // Nunca se cae por una petición: un testigo que se muere con un mensaje raro deja de
       // ser testigo justo cuando alguien tiene interés en que lo deje de ser.
       handle(payload, payload.publickey || from)
