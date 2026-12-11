@@ -82,6 +82,12 @@ Dos caminos, y el segundo existe porque el primero no debe ser obligatorio:
 
 ## Correr el testigo
 
+Los paquetes `@dotrino/*` no están en npmjs: salen del registro de Dotrino. Díselo a npm una vez por máquina:
+
+```bash
+npm config set @dotrino:registry https://dotrino-deps.s3.amazonaws.com/npm/
+```
+
 ```sh
 npm i -g @dotrino/sealers
 dotrino-sealers enroll "<invitación del vault>"
