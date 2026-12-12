@@ -7,7 +7,7 @@
  * el servidor, sin rotar nada a mano. Es el mismo patrón de los proxios y del bot social.
  */
 import { fetchSecrets } from '@dotrino/vault/service'
-import { enroll, loadLink, saveLink, dataDir } from '@dotrino/remote-agent/link'
+import { enroll, ensureRecord, loadLink, saveLink, dataDir } from '@dotrino/remote-agent/link'
 import { startSealersService } from './index.js'
 import { deviceInfo, formatDeviceInfo } from '@dotrino/vault/device-info'
 import { updatePrefsCommand, updateStatusText } from '@dotrino/update/npm'
@@ -76,11 +76,16 @@ if (cmd === 'enroll') {
   const link = loadLink(DIR)
   if (!link?.cert) { console.error('not enrolled: dotrino-sealers enroll <invitation>'); process.exit(2) }
 
+  // EL ACTA dice a qué bóvedas sellarles lo que pedimos: sin ella la petición saldría en claro,
+  // que desde el 2026-12-15 no se atiende. Un enlace de antes no la tiene guardada: se trae aquí.
+  const record = await ensureRecord(link, { dir: DIR })
+  if (!record.ok) { console.error('[sealers] no trusted account record:', record.reason); process.exit(1) }
+
   // ESPERAR AL VAULT es la regla del ecosistema: sin el cajón no se arranca a medias con
   // un token de otro sitio, porque entonces el vault dejaría de mandar sobre este servicio.
   const secrets = await fetchSecrets({
     ns: NS, proxyUrl: link.proxy, masterPubkey: link.iss,
-    device: link.device, cert: link.cert, enc: link.enc,
+    device: link.device, cert: link.cert, enc: link.enc, acta: link.acta,
     // EL PAPEL RENOVADO LO GUARDAMOS NOSOTROS. Esta identidad vive en NUESTRO archivo y le
     // pasamos el enlace a mano, así que la librería no tiene dónde escribirlo: sin esto
     // renovaba en cada arranque y volvía a empezar, y el papel del modelo viejo no se

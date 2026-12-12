@@ -9,6 +9,8 @@ interface SealersLink {
   device: SealersDevice
   cert: { seq?: number } & Record<string, unknown>
   enc?: unknown
+  /** El acta de confianza (`ensureRecord`): de ella sale a qué bóvedas se les sella. */
+  acta?: object
 }
 
 declare module '@dotrino/remote-agent/link' {
@@ -19,6 +21,7 @@ declare module '@dotrino/remote-agent/link' {
     qr: string, label?: string, dir?: string, ns?: string | null,
     onChallenge?: (c: { deviceId: string, code: string }) => void, timeoutMs?: number
   }): Promise<SealersLink>
+  export function ensureRecord (link: SealersLink, opts?: { dir?: string }): Promise<{ ok: boolean, seq?: number, reason?: string }>
   /** La identidad del enlace; de ella solo se usa `transport` (TURN y buzón del perfil). */
   export function identityFromLink (link: SealersLink, opts?: { dir?: string }):
     { transport: import('@dotrino/proxy-client').ProfileTransport | null }
@@ -38,7 +41,7 @@ declare module '@dotrino/vault/service' {
   export function vaultUpdateHooks (o: { product: string, log?: (m: string) => void } & Record<string, unknown>): UpdateHooks
   export function fetchSecrets (o: {
     ns: string, proxyUrl?: string, masterPubkey?: string, device?: SealersDevice,
-    cert?: object, enc?: unknown, dir?: string, onCert?: (cert: SealersLink['cert']) => void
+    cert?: object, enc?: unknown, acta?: object, dir?: string, onCert?: (cert: SealersLink['cert']) => void
   }): Promise<Record<string, string>>
 }
 

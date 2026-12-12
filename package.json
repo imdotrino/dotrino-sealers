@@ -1,6 +1,6 @@
 {
   "name": "@dotrino/sealers",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Registro público de cadenas de selladores: un testigo que cualquiera puede clonar. Guarda solo los eslabones donde cambia quién sella una identidad — no las actas.",
   "type": "module",
   "main": "src/index.js",
@@ -22,11 +22,11 @@
     "start": "node src/cli.js run"
   },
   "dependencies": {
-    "@dotrino/identity": "0.143.1",
-    "@dotrino/proxy-client": "0.54.0",
-    "@dotrino/remote-agent": "0.45.0",
-    "@dotrino/update": "0.12.1",
-    "@dotrino/vault": "0.124.0"
+    "@dotrino/identity": "0.146.2",
+    "@dotrino/proxy-client": "0.68.1",
+    "@dotrino/remote-agent": "0.57.0",
+    "@dotrino/update": "0.18.0",
+    "@dotrino/vault": "0.131.0"
   },
   "optionalDependencies": {
     "@dotrino/webrtc": "0.1.1"
